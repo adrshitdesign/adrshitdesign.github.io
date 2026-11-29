@@ -2056,7 +2056,7 @@ const Regie = (() => {
     const outUrl = appURL({ sortie: S.code, k: S.key });
     $('#p-sortie').innerHTML = `
       <div class="blk"><div class="blk-h"><h5>Vers OBS (direct)</h5><span class="lbl" id="so-count">aucune connectée</span></div>
-        <p class="muted" style="font-size:13px;margin:0 0 8px">Dans OBS : <b>Source → Navigateur</b>, colle ce lien, ${S.W}×${S.H}, coche « Contrôler l'audio via OBS ». Marche aussi sur un 2e ordi ou un écran de la salle.</p>
+        <p class="muted" style="font-size:13px;margin:0 0 8px">Dans OBS : <b>Source → Navigateur</b>, colle ce lien, ${Math.round(S.W * 1080 / Math.min(S.W, S.H))}×${Math.round(S.H * 1080 / Math.min(S.W, S.H))}, coche « Contrôler l'audio via OBS ». Marche aussi sur un 2e ordi ou un écran de la salle.</p>
         <div class="linkbox" style="margin:0"><input type="text" readonly value="${esc(outUrl)}" aria-label="Lien de sortie"><button class="btn sm" id="so-copy">Copier</button></div>
         <a class="btn sm ghost" href="?guide#g-diffuser" target="_blank" rel="noopener" style="margin-top:8px">Pas-à-pas OBS → YouTube / Twitch</a></div>
       <div class="blk"><div class="blk-h"><h5>Fenêtre de sortie</h5></div>
@@ -3055,7 +3055,7 @@ function plusClip() {
 
 /* ---------- fichier OBS ---------- */
 function plusObsFile() {
-  const url = appURL({ sortie: PS.code, k: PS.key }), u1 = crypto.randomUUID(), u2 = crypto.randomUUID(), W = PS.W, H = PS.H;
+  const url = appURL({ sortie: PS.code, k: PS.key }), u1 = crypto.randomUUID(), u2 = crypto.randomUUID(), kq = 1080 / Math.min(PS.W, PS.H), W = Math.round(PS.W * kq), H = Math.round(PS.H * kq);
   const base = { prev_ver: 520093697, flags: 0, volume: 1, balance: 0.5, enabled: true, muted: false, 'push-to-mute': false, 'push-to-mute-delay': 0, 'push-to-talk': false, 'push-to-talk-delay': 0, hotkeys: {}, deinterlace_mode: 0, deinterlace_field_order: 0, monitoring_type: 0, private_settings: {}, sync: 0 };
   const data = { current_scene: 'Régie Zéro', current_program_scene: 'Régie Zéro', scene_order: [{ name: 'Régie Zéro' }], name: 'Régie Zéro', groups: [], quick_transitions: [], transitions: [], saved_projectors: [], current_transition: 'Fondu', transition_duration: 300, preview_locked: false, scaling_enabled: false, scaling_level: 0, scaling_off_x: 0, scaling_off_y: 0, modules: {},
     sources: [
@@ -3063,7 +3063,7 @@ function plusObsFile() {
       Object.assign({}, base, { name: 'Régie Zéro', uuid: u2, id: 'scene', versioned_id: 'scene', mixers: 0, settings: { id_counter: 1, custom_size: false, items: [{ name: 'Sortie Régie Zéro', source_uuid: u1, visible: true, locked: true, rot: 0, pos: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, align: 5, bounds_type: 2, bounds_align: 0, bounds: { x: W, y: H }, crop_left: 0, crop_top: 0, crop_right: 0, crop_bottom: 0, id: 1, group_item_backup: false, scale_filter: 'disable', blend_method: 'default', blend_type: 'normal', show_transition: { duration: 0 }, hide_transition: { duration: 0 }, private_settings: {} }] } })
     ] };
   download('Regie-Zero_OBS.json', JSON.stringify(data, null, 2), 'application/json');
-  PX.openModal('Fichier OBS téléchargé', `<ol class="steps-ol"><li>Dans OBS : menu <b>Collection de scènes → Importer</b>, choisis <b>Regie-Zero_OBS.json</b>, puis sélectionne la collection « Régie Zéro ».</li><li><b>Paramètres → Vidéo</b> : résolution ${W}×${H}, ${PS.fps} i/s.</li><li><b>Paramètres → Stream</b> : choisis la plateforme et colle ta clé.</li><li>« Démarrer le streaming ».</li></ol><p class="muted" style="font-size:12.5px">Laisse la régie ouverte : OBS affiche son programme. Si l'image reste noire, clic droit sur la source → Actualiser.</p>`);
+  PX.openModal('Fichier OBS téléchargé', `<ol class="steps-ol"><li>Dans OBS : menu <b>Collection de scènes → Importer</b>, choisis <b>Regie-Zero_OBS.json</b>, puis sélectionne la collection « Régie Zéro ».</li><li><b>Paramètres → Vidéo</b> : résolution ${W}×${H}, ${PS.fps} i/s.</li><li><b>Paramètres → Stream</b> : choisis la plateforme et colle ta clé.</li><li>« Démarrer le streaming ».</li></ol><p class="muted" style="font-size:12.5px">Laisse la régie ouverte : OBS affiche son programme. Si l'image reste noire : clic droit sur la source → Actualiser. Si elle ne remplit pas l'écran : clique sur la source puis Ctrl+F.</p>`);
 }
 
 /* ---------- télécommande et écran retour (côté régie) ---------- */
