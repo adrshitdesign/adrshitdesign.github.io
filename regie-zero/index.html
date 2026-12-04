@@ -705,6 +705,7 @@ body:not(.simple) .simple-only{display:none!important}
     <span class="sp"></span>
     <div class="seg" id="h-mode" role="group" aria-label="Mode de la régie"><button data-m="simple" title="Toucher une caméra la met à l'antenne">Simple</button><button data-m="pro" title="Preview puis CUT / AUTO">Pro</button></div>
     <button class="btn sm primary" id="h-ready" title="Vérifier que tout est prêt">Prêt ?</button>
+    <button class="btn sm" id="h-chat" title="Chat Twitch dans une fenêtre flottante, toujours au premier plan">Chat</button>
     <span class="pill" id="r-outs" title="Sorties connectées"><span class="d"></span><span>0 sortie</span></span>
     <span class="clock mono" id="r-rec-t" hidden></span>
     <span class="onair" id="r-onair">Off air</span>
@@ -1732,7 +1733,8 @@ const Regie = (() => {
       { label: '🖼 Image (affiche, visuel)', fn: () => pickFile('image') },
       { label: '🎬 Vidéo (jingle, teaser, clip)', fn: () => pickFile('media') },
       '-',
-      { label: '🎚 Entrée son (table de mixage, carte son)', fn: () => pickDevice('audioinput') }
+      { label: '🎚 Entrée son (table de mixage, carte son)', fn: () => pickDevice('audioinput') },
+      { label: '🔊 Son du PC (musique, vidéos, jeux…)', fn: addSystemAudio }
     ];
     if (HK.addMenu) HK.addMenu(items);
     openMenu(anchor, items);
@@ -1799,6 +1801,30 @@ const Regie = (() => {
       stream.getVideoTracks()[0].addEventListener('ended', () => removeSource(src.id));
       addSource(src);
     } catch (e) { if (e.name !== 'NotAllowedError') toast('Partage d\'écran impossible : ' + e.message, true); }
+  }
+  /* Son du PC : le navigateur ne donne le son de l'ordi qu'à travers un partage d'écran.
+     On garde une image minuscule (1 i/s, jamais affichée) et on n'utilise que le son. */
+  async function addSystemAudio() {
+    const cur = [...S.sources.values()].find(s => s.sysAudio);
+    if (cur) { toast('Le son du PC est déjà dans le mixeur'); switchTab('son'); return; }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 1, width: { max: 640 }, height: { max: 360 }, displaySurface: 'monitor' },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false, restrictOwnAudio: true },
+        systemAudio: 'include', windowAudio: 'system', selfBrowserSurface: 'exclude', monitorTypeSurfaces: 'include', surfaceSwitching: 'exclude'
+      });
+    } catch (e) { if (e.name !== 'NotAllowedError') toast('Son du PC impossible : ' + (e.message || e.name), true); return; }
+    if (!stream.getAudioTracks().length) {
+      stream.getTracks().forEach(t => t.stop());
+      openModal('Son du PC', `<p style="margin-top:0">Le son n'a pas été partagé. Recommence et, dans la fenêtre de Chrome :</p><ol class="steps-ol"><li>Choisis l'onglet <b>Écran entier</b>.</li><li>Coche <b>« Partager aussi l'audio du système »</b> en bas.</li><li>Clique sur <b>Partager</b>.</li></ol><p class="muted" style="font-size:12.5px">Seul « Écran entier » donne le son de tout l'ordi (Spotify, YouTube, jeux…).</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="sa-again">Réessayer</button></div>`, box => { $('#sa-again', box).onclick = () => { closeModal(); addSystemAudio(); }; });
+      return;
+    }
+    const src = { kind: 'audio', local: true, sysAudio: true, name: 'Son du PC', stream, audioOpts: { mute: false, afv: false, mode: 'st' } };
+    addSource(src);
+    stream.getTracks().forEach(t => t.addEventListener('ended', () => { if (S.sources.has(src.id)) { removeSource(src.id); toast('« Son du PC » coupé : le partage a été arrêté', true, 6000); } }));
+    switchTab('son');
+    toast('Son du PC ajouté au mixeur. Pour l\'écouter dans la régie, utilise un casque, sinon le son repart en boucle.', false, 8000);
   }
   function pickFile(kind) {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = kind === 'image' ? 'image/*' : 'video/*';
@@ -2034,7 +2060,7 @@ const Regie = (() => {
   function buildSon() {
     /* ---- SON ---- */
     $('#p-son').innerHTML = `
-      <div class="blk"><div class="blk-h"><h5>Mixage</h5><button class="btn sm primary" id="m-add">+ Entrée son</button></div>
+      <div class="blk"><div class="blk-h"><h5>Mixage</h5><div class="row" style="gap:6px"><button class="btn sm" id="m-sys" title="Musique, vidéos, jeux : tout ce que l'ordi joue">+ Son du PC</button><button class="btn sm primary" id="m-add">+ Entrée son</button></div></div>
         <div class="mixer" id="m-strips"></div>
         <p class="muted" style="font-size:12px;margin:8px 0 0"><b>AFV</b> = le son ne passe que quand la source est à l'antenne. <b>SYNC</b> = retarde ce son (ms) pour le caler sur l'image des téléphones.</p></div>
       <div class="blk"><div class="blk-h"><h5>Master</h5></div>
@@ -2047,6 +2073,7 @@ const Regie = (() => {
           <li>Vise un master entre −12 et −6 dB, jamais dans le rouge.</li>
           <li>Lèvres en retard sur le son ? Monte le SYNC de la table (150–400 ms).</li></ul></div>`;
     $('#m-add').onclick = () => pickDevice('audioinput');
+    $('#m-sys').onclick = addSystemAudio;
     $('#m-lim').onchange = e => Mixer.setLimiter(e.target.checked);
     $('#m-mon').onchange = e => Mixer.setMonitor(e.target.checked);
     Mixer.renderMaster();
@@ -2920,6 +2947,7 @@ function plusPanels2() {
   $('#xo-tele').onclick = () => plusLinkModal('Télécommande', appURL({ tele: PS.code, k: PS.key }), 'Scanne avec le téléphone qui pilotera la régie. Garde ce lien pour toi : il donne la main sur le direct.');
   $('#xo-ret').onclick = () => plusLinkModal('Écran retour scène', appURL({ retour: PS.code, k: PS.key }), 'Ouvre ce lien sur une tablette ou un écran face à la scène : chrono et score en géant.');
   $('#xo-wall').onclick = plusWall; $('#xo-pip').onclick = plusPip;
+  const hc = $('#h-chat'); if (hc) hc.onclick = () => plusChatWin();
   $('#xo-dir').onclick = async () => { if (!window.showDirectoryPicker) { toast('Ce navigateur ne sait pas écrire dans un dossier : les fichiers seront téléchargés à la fin', true); return; } try { PL.isoDir = await showDirectoryPicker({ mode: 'readwrite' }); $('#xo-iso-st').textContent = 'Dossier choisi : ' + PL.isoDir.name; } catch (e) { } };
   $('#xo-edl').onclick = plusEdl;
   $('#xo-clip').onchange = e => plusClipArm(e.target.checked); $('#xo-clip-go').onclick = plusClip;
@@ -3131,6 +3159,45 @@ async function plusPip() {
     if (!PS.simple) { mk('CUT', () => PX.take('cut'), '#efeee6'); mk('TRANSITION', () => PX.take(PS.transType), '#ff2b2b'); }
     mk('MARQUEUR', () => plusMarker(), '#333'); mk('SUIVANT', () => plusNext(1), '#333'); w.document.body.appendChild(bar);
   } catch (e) { toast('Mini-moniteur refusé : ' + e.message, true); }
+}
+
+/* ---------- chat Twitch flottant (toujours au premier plan) ---------- */
+let plChatW = null;
+function plusChanName(v) { return (v || '').trim().toLowerCase().replace(/^.*twitch\.tv\//, '').replace(/[^a-z0-9_]/g, ''); }
+function plusChatWin(ask) {
+  const chan = store.get('twitch', '');
+  if (!chan || ask) {
+    PX.openModal('Chat Twitch', `<p class="muted" style="margin-top:0">Le chat s'ouvre dans une petite fenêtre qui reste au-dessus de tout (régie, OBS…). Pour écrire, connecte-toi une fois à Twitch dans cette fenêtre.</p><label class="field"><span>Nom de ta chaîne Twitch</span><input type="text" id="cw-ch" value="${esc(chan)}" placeholder="ex. laboucleidf"></label><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" id="cw-ok">Ouvrir le chat</button></div>`, box => {
+      const go = () => { const c = plusChanName($('#cw-ch', box).value); if (!c) { toast('Indique le nom de la chaîne', true); return; } store.set('twitch', c); const i = $('#x-tw'); if (i) i.value = c; PX.closeModal(); plusChatOpen(c); };
+      $('#cw-ch', box).focus(); $('#cw-ok', box).onclick = go; $('#cw-ch', box).onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+    return;
+  }
+  plusChatOpen(chan);
+}
+async function plusChatOpen(chan) {
+  if (plChatW && !plChatW.closed) { try { plChatW.focus(); } catch (e) { } return; }
+  const parent = location.hostname || 'localhost';
+  const embed = `https://www.twitch.tv/embed/${encodeURIComponent(chan)}/chat?parent=${encodeURIComponent(parent)}&darkpopout`;
+  if (window.documentPictureInPicture) {
+    try {
+      const had = !!documentPictureInPicture.window;
+      const w = await documentPictureInPicture.requestWindow({ width: 360, height: 620 });
+      w.document.title = 'Chat Twitch — ' + chan;
+      w.document.body.setAttribute('style', 'margin:0;background:#18181b;display:flex;flex-direction:column;height:100vh;font:600 12px system-ui;color:#efeff1');
+      const bar = w.document.createElement('div'); bar.setAttribute('style', 'display:flex;align-items:center;gap:8px;padding:5px 8px;background:#0e0e10');
+      const t = w.document.createElement('span'); t.textContent = 'Chat · ' + chan; t.setAttribute('style', 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'); bar.appendChild(t);
+      const b = w.document.createElement('button'); b.textContent = 'Changer'; b.setAttribute('style', 'border:0;border-radius:4px;padding:4px 8px;background:#2f2f35;color:#efeff1;font:600 11px system-ui;cursor:pointer'); b.onclick = () => { w.close(); plusChatWin(true); }; bar.appendChild(b);
+      const f = w.document.createElement('iframe'); f.src = embed; f.title = 'Chat Twitch'; f.setAttribute('style', 'flex:1;min-height:0;width:100%;border:0');
+      w.document.body.append(bar, f);
+      plChatW = w; w.addEventListener('pagehide', () => { if (plChatW === w) plChatW = null; });
+      if (had) toast('Une seule fenêtre flottante à la fois : le mini-moniteur a laissé la place au chat');
+      return;
+    } catch (e) { /* on retombe sur une fenêtre classique */ }
+  }
+  const w = window.open(`https://www.twitch.tv/popout/${encodeURIComponent(chan)}/chat?popout=`, 'rz-chat', 'popup,width=380,height=680');
+  if (!w) { toast('Fenêtre bloquée : autorise les pop-ups pour la régie', true); return; }
+  plChatW = w; toast('Chat ouvert dans une fenêtre. Pour la garder devant : Windows + Ctrl + T (PowerToys)', false, 7000);
 }
 
 /* ---------- pack de préparation, kit imprimable ---------- */
