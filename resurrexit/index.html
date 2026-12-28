@@ -14,6 +14,10 @@
 <meta name="theme-color" content="#030202">
 <link rel="icon" href="assets/cover_resurrexit.jpg">
 <link rel="preload" href="assets/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+// Animations réduites dans le système : on les coupe, sauf si le visiteur les active sur l'écran d'entrée.
+(()=>{let o=null;try{o=localStorage.getItem('rsx_anim')}catch(e){}window.RSX_OS=matchMedia('(prefers-reduced-motion: reduce)').matches;window.RSX_RM=RSX_OS&&o!=='1';document.documentElement.classList.toggle('rm',RSX_RM)})();
+</script>
 <style>
 @font-face{font-family:UnifrakturMaguntia;src:url(assets/fonts/unifraktur.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Inter;font-weight:400;src:url(assets/fonts/inter-400.woff2) format("woff2");font-display:swap}
@@ -45,48 +49,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 .mist{pointer-events:none;position:fixed;inset:-20%;z-index:-1;background:radial-gradient(38% 26% at 18% 30%,rgba(140,125,122,.05),transparent 70%),radial-gradient(34% 24% at 82% 68%,rgba(140,120,118,.05),transparent 70%),radial-gradient(60% 40% at 50% 112%,rgba(227,18,31,.10),transparent 70%);animation:drift 38s ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(6%,-4%,0)}}
 
-/* ===== portail ===== */
-#gate{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden;--F:max(100svh,min(100vw,118svh));--cx:.5}
-@media(max-aspect-ratio:1/1){#gate{--cx:.57}}
-.g-cam{position:absolute;inset:0;cursor:pointer;transform-origin:calc(50vw + var(--F)*(.56 - var(--cx))) calc(50svh + var(--F)*.02);transition:transform 2.4s cubic-bezier(.55,0,.85,.35),filter 2.4s ease-in}
-#gate.opening .g-cam{transform:scale(7);filter:blur(5px) brightness(.35)}
-#gate.opening .g-frame{animation-play-state:paused}
-.g-par{position:absolute;inset:0;transform:translate(var(--px,0px),var(--py,0px));transition:transform .9s ease-out}
-.g-frame{position:absolute;width:var(--F);height:var(--F);left:calc(50vw - var(--F)*var(--cx));top:calc(50svh - var(--F)/2);-webkit-mask-image:radial-gradient(closest-side at 56% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(closest-side at 56% 50%,#000 60%,transparent 100%);perspective:calc(var(--F)*1.1);perspective-origin:56% 48%;animation:kb 26s ease-in-out infinite alternate}
-/* battants découpés dans la photo, qui pivotent sur leurs gonds */
-.g-leaf{position:absolute;filter:saturate(.45) contrast(1.2) brightness(.6);transform:rotateY(0deg) var(--b);transition:transform 2.7s cubic-bezier(.5,.02,.25,1);will-change:transform}
-.g-leaf.rf{opacity:.32;filter:saturate(.45) contrast(1.2) brightness(.5) blur(.6px)}
-#gate.opening .g-leaf{transform:rotateY(var(--a)) var(--b)}
-#gate.has-leaves .g-cam{transition-delay:1.15s}
-#gate.has-leaves .g-dark{transition-delay:2.75s}
-#gate.opening .g-red{animation:none;transform:scale(1.2);opacity:.7;transition:transform 2.8s ease-in,opacity 1.5s}
-.g-beyond{position:absolute;left:40.5%;top:35%;width:21%;height:26%;background:url(assets/cimetiere.jpg) no-repeat 95% 19%/189% auto;filter:grayscale(1) contrast(1.25) brightness(.95);opacity:0;transform:scale(1.12);-webkit-mask-image:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.6) 60%,transparent);mask-image:radial-gradient(closest-side,#000 25%,rgba(0,0,0,.6) 60%,transparent);transition:opacity 2.2s .5s,transform 3.6s cubic-bezier(.3,0,.2,1)}
-#gate.opening .g-beyond{opacity:.8;transform:scale(1)}
-
-@keyframes kb{to{transform:scale(1.045) translateY(-.6%)}}
-.g-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.45) contrast(1.2) brightness(.6)}
-.g-frame .g-water{clip-path:inset(65.5% 0 0 0);filter:saturate(.45) contrast(1.2) brightness(.6) url(#ripple)}
-.g-tint{position:absolute;inset:0;background:linear-gradient(#4a1418,#9a3034 55%,#3a0a0e);mix-blend-mode:multiply;opacity:.72}
-.g-red{position:absolute;left:41%;top:30%;width:30%;height:40%;background:radial-gradient(closest-side,rgba(255,22,38,.34),rgba(255,22,38,0));mix-blend-mode:screen;animation:redfl 7s infinite}
-.g-red.w{left:40%;width:32%;top:66%;height:12%;opacity:.45;filter:blur(8px)}
-@keyframes redfl{0%,100%{opacity:1}30%{opacity:.82}31%{opacity:.55}32%{opacity:.9}64%{opacity:.75}}
+/* ===== portail : rendu Blender du portail aux ronces (image fixe, puis vidéo de l'ouverture) ===== */
+#gate{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden}
+.g-cam{position:absolute;inset:0;cursor:pointer}
+.g-par{position:absolute;inset:-22px;transform:translate(var(--px,0px),var(--py,0px));transition:transform .9s ease-out}
+.g-frame,.g-frame img,.g-frame video{position:absolute;inset:0;width:100%;height:100%}
+.g-frame img,.g-frame video{object-fit:cover;object-position:50% 22%}
+.g-frame video{opacity:0}
+#gate.playing .g-frame video{opacity:1}
+/* secours si la vidéo ne part pas : on avance dans l'image */
+#gate.still .g-frame{transform:scale(3.2);transform-origin:50% 66%;filter:blur(3px);transition:transform 2.2s cubic-bezier(.55,0,.85,.35),filter 2.2s ease-in}
+.g-red{position:absolute;left:50%;top:66%;width:min(60vw,70svh);height:min(60vw,70svh);transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,22,38,.22),rgba(255,22,38,0));mix-blend-mode:screen;animation:redfl 7s infinite}
+#gate.opening .g-red{animation:none;opacity:0;transition:opacity .8s}
+@keyframes redfl{0%,100%{opacity:1}30%{opacity:.7}31%{opacity:.15}32%{opacity:.85}64%{opacity:.5}}
 .g-flash{position:absolute;inset:0;background:radial-gradient(closest-side at 50% 48%,rgba(225,230,240,.55),transparent);mix-blend-mode:overlay;opacity:0;animation:flash 13s 3s infinite}
 @keyframes flash{0%,90%,100%{opacity:0}91%{opacity:.9}92%{opacity:0}93.5%{opacity:.6}94.5%{opacity:0}}
-.g-title{position:absolute;left:56%;top:17%;transform:translate(-50%,-50%);font-size:calc(var(--F)*.085);line-height:1;color:#e4dbd7;white-space:nowrap;text-shadow:0 0 calc(var(--F)*.025) rgba(227,18,31,.8),0 0 2px rgba(255,255,255,.35);animation:tfl 9s infinite}
-@keyframes tfl{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.7}49%{opacity:1}50%{opacity:.82}51%{opacity:1}}
 .g-fog{position:absolute;left:-40%;right:-40%;pointer-events:none;background:radial-gradient(28% 50% at 18% 50%,rgba(165,152,150,.14),transparent 70%),radial-gradient(24% 45% at 52% 55%,rgba(165,152,150,.11),transparent 70%),radial-gradient(30% 50% at 84% 45%,rgba(165,152,150,.13),transparent 70%);filter:blur(10px)}
 .g-fog.f1{top:44%;height:36%;animation:fogx 40s linear infinite alternate}
 .g-fog.f2{top:56%;height:32%;opacity:.85;animation:fogx 27s linear infinite alternate-reverse}
 .g-fog.f3{top:6%;height:50%;opacity:.45;animation:fogx 60s linear infinite alternate}
 .g-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 45%,rgba(0,0,0,.85))}
-.g-dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s 1.5s}
-#gate.opening .g-dark{opacity:1}
+.g-dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+#gate.dark .g-dark{opacity:1}
+#gate.opening .g-fog,#gate.opening .g-flash{opacity:0;transition:opacity 1.2s}
 .g-top{display:flex;align-items:center;gap:12px;pointer-events:none}
-.g-pre{font:600 10px var(--sans);letter-spacing:.55em;text-transform:uppercase;color:var(--mute);padding-left:.55em}
+.g-pre{font:600 10px var(--sans);letter-spacing:.55em;text-transform:uppercase;color:#b7a5a0;text-shadow:0 0 6px #000;padding-left:.55em}
 .g-bot{position:absolute;left:0;right:0;bottom:max(6vh,calc(env(safe-area-inset-bottom,0px) + 22px));display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .4s;padding:0 16px}
 .g-btn{font:600 12px var(--sans);letter-spacing:.45em;padding:0 22px 0 calc(22px + .45em);min-height:52px;background:rgba(3,2,2,.5);border:1px solid rgba(227,18,31,.65);color:var(--ink);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 0 30px rgba(227,18,31,.22)}
 .g-btn:hover{background:var(--red);color:#fff}
-.g-hint{font:600 9px var(--sans);letter-spacing:.4em;text-transform:uppercase;color:#5d4b48;padding-left:.4em}
+.g-hint{font:600 9px var(--sans);letter-spacing:.4em;text-transform:uppercase;color:#a8938e;text-shadow:0 0 6px #000,0 0 2px #000;padding-left:.4em}
+.g-anim{min-height:44px;margin-bottom:-14px;border:0;background:none;font:600 11px var(--sans);letter-spacing:.06em;text-transform:none;color:#d9c9c4;text-decoration:underline;text-underline-offset:4px;text-shadow:0 0 6px #000}
+.g-anim[hidden]{display:none}
+.g-anim:hover{box-shadow:none;color:#fff}
 .g-logo{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:40px;opacity:.4;transition:opacity .4s}
 #gate.opening .g-bot,#gate.opening .g-logo{opacity:0;pointer-events:none}
 @media(max-width:520px){.g-logo{display:none}}
@@ -262,7 +256,7 @@ input[type=range]::-moz-range-thumb{width:8px;height:16px;border:0;border-radius
 @keyframes unseal{from{opacity:0;filter:blur(14px);letter-spacing:.25em}}
 .win .lbl{color:var(--red2);animation:fade 1s .6s both}
 .win p{margin:8px 0 0;color:var(--mute)}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+html.rm,html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 
 /* ===== lanterne : le site est plongé dans le noir, la lumière suit le curseur ===== */
 :root{--acc:227,18,31;--bass:0;--lvl:0}
@@ -303,7 +297,6 @@ body.in #lantern{opacity:1}
   linear-gradient(transparent 0 22%,rgba(var(--acc),.22) 22% 25%,transparent 25% 58%,rgba(255,255,255,.1) 58% 59%,transparent 59% 81%,rgba(var(--acc),.14) 81% 86%,transparent 86%)}
 .vhs.on{animation:vhs .45s steps(6) both}
 @keyframes vhs{0%{opacity:1;transform:translateY(0)}20%{transform:translateY(-14%)}40%{transform:translateY(9%) scaleY(1.5)}60%{opacity:.85;transform:translateY(-5%)}80%{opacity:.5;transform:translateY(24%)}100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.vhs.on,.band h2.gl{animation:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -316,24 +309,20 @@ body.in #lantern{opacity:1}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wv" x="-5%" y="-25%" width="110%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.01 0.07" numOctaves="2" seed="7" result="n"><animate attributeName="baseFrequency" dur="5s" values="0.01 0.07;0.014 0.1;0.01 0.07" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 
 <div id="gate" role="dialog" aria-modal="true" aria-label="Entrée : la grille de RESURREXIT">
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ripple" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.09" numOctaves="2" seed="3" result="n"><animate attributeName="baseFrequency" dur="16s" values="0.006 0.09;0.008 0.12;0.006 0.09" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <div class="g-cam" id="gCam">
     <div class="g-par">
       <div class="g-frame">
-        <img src="assets/portail.jpg" alt="">
-        <img class="g-water" src="assets/portail.jpg" alt="">
-        <div class="g-beyond"></div>
-        <div id="gLeaves"></div>
-        <div class="g-tint"></div><div class="g-red"></div><div class="g-red w"></div><div class="g-flash"></div>
-        <div class="g-title goth">Resurrexit</div>
+        <picture><source media="(max-aspect-ratio:3/4)" srcset="assets/portail/portail_mobile.jpg"><img src="assets/portail/portail.jpg" alt=""></picture>
+        <video id="gVid" muted playsinline preload="auto" aria-hidden="true"></video>
       </div>
+      <div class="g-red"></div><div class="g-flash"></div>
       <div class="g-fog f3"></div><div class="g-fog f1"></div><div class="g-fog f2"></div>
     </div>
     <div class="g-vig"></div>
   </div>
   <div class="g-dark"></div>
   <p class="sr">RESURREXIT, le projet de vi2K. Pousse la grille pour entrer.</p>
-  <div class="g-bot"><div class="g-top"><span class="mono" style="--mw:30px" role="img" aria-label="vi2K"></span><span class="g-pre">présente</span></div><button id="gateBtn" class="g-btn">Pousser la grille</button><span class="g-hint">son conseillé · ou touche Entrée</span></div>
+  <div class="g-bot"><div class="g-top"><span class="mono" style="--mw:30px" role="img" aria-label="vi2K"></span><span class="g-pre">présente</span></div><button id="gateBtn" class="g-btn">Pousser la grille</button><span class="g-hint">son conseillé · ou touche Entrée</span><button id="animBtn" class="g-anim" type="button" hidden></button></div>
   <img class="g-logo" src="assets/logo_adrshitdesign.svg" alt="adrshitdesign">
 </div>
 
@@ -444,26 +433,19 @@ window.fogSprite=(()=>{let c;return()=>{if(c)return c;c=document.createElement('
 
 <script>
 // ===== LE PORTAIL =====
-(()=>{const gate=document.getElementById('gate');if(!gate)return;const cam=document.getElementById('gCam'),par=cam.querySelector('.g-par');const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let st=0;
-function finish(){document.removeEventListener('keydown',onK);gate.remove();document.documentElement.classList.remove('gated');document.body.classList.add('in')}
-let leaves=false;
-function enter(){if(st)return;st=1;gate.classList.add('opening');try{SFX.creak()}catch(e){}setTimeout(finish,RM?400:(leaves?3800:2500))}
-// découpe des deux battants dans la photo (coordonnées dans l'image 736 px), et bouchage du fond derrière eux
-const LEAVES=[{poly:[[306,284],[332,293],[356,318],[367,336],[347,442],[306,438]],hinge:'left',a:'72deg'},
- {poly:[[366,332],[392,316],[420,294],[441,276],[448,280],[448,434],[381,442],[368,400]],hinge:'right',a:'-82deg'}];
-const WL=440;
-(function prep(){if(RM)return;const img=new Image();img.onload=()=>{try{const N=img.naturalWidth,k=N/736,out=[];
-  LEAVES.forEach(L=>{const xs=L.poly.map(q=>q[0]),ys=L.poly.map(q=>q[1]),x0=Math.min(...xs)-2,y0=Math.min(...ys)-2,w=Math.max(...xs)+2-x0,h=Math.max(...ys)+2-y0;
-   const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.scale(k,k);
-   x.beginPath();L.poly.forEach((q,i)=>i?x.lineTo(q[0]-x0,q[1]-y0):x.moveTo(q[0]-x0,q[1]-y0));x.closePath();x.clip();x.drawImage(img,-x0,-y0,736,736);
-   const d=x.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const l=.3*a[i]+.59*a[i+1]+.11*a[i+2];a[i+3]=Math.round(a[i+3]*Math.max(0,Math.min(1,(l-20)/40)))}x.putImageData(d,0,0);
-   const url=c.toDataURL(),pos=`left:${x0/7.36}%;top:${y0/7.36}%;width:${w/7.36}%;height:${h/7.36}%;transform-origin:${L.hinge} bottom;--a:${L.a}`;
-   out.push(`<img class="g-leaf" alt="" src="${url}" style="${pos};--b:scale(1)">`,`<img class="g-leaf rf" alt="" src="${url}" style="${pos};--b:scaleY(-1)">`)});
-  const b=document.createElement('canvas');b.width=N;b.height=N;const bx=b.getContext('2d');bx.drawImage(img,0,0);bx.scale(k,k);bx.filter='blur(3px)';bx.fillStyle='#060505';
-  LEAVES.forEach(L=>[1,-1].forEach(m=>{bx.beginPath();L.poly.forEach((q,i)=>{const y=m>0?q[1]:2*WL-q[1];i?bx.lineTo(q[0],y):bx.moveTo(q[0],y)});bx.closePath();bx.fill()}));
-  const src=b.toDataURL('image/jpeg',.93);gate.querySelectorAll('.g-frame>img').forEach(el=>el.src=src);
-  document.getElementById('gLeaves').innerHTML=out.join('');leaves=true;gate.classList.add('has-leaves')}catch(e){}};img.src='assets/portail.jpg'})();
-const onK=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}};
+(()=>{const gate=document.getElementById('gate');if(!gate)return;const cam=document.getElementById('gCam'),par=cam.querySelector('.g-par');const RM=window.RSX_RM;let st=0,done=0;const vid=document.getElementById('gVid');
+if(!RM)vid.src='assets/portail/'+(matchMedia('(max-aspect-ratio:3/4)').matches?'ouverture_mobile.mp4':'ouverture.mp4');
+function finish(){if(done)return;done=1;document.removeEventListener('keydown',onK);gate.remove();document.documentElement.classList.remove('gated');document.body.classList.add('in')}
+function still(){if(gate.classList.contains('playing')||done)return;vid.pause();gate.classList.add('still');try{SFX.creak()}catch(e){}setTimeout(()=>gate.classList.add('dark'),1500);setTimeout(finish,2200)}
+function enter(){if(st)return;st=1;gate.classList.add('opening');if(RM){setTimeout(finish,400);return}
+  try{SFX.whoosh()}catch(e){}                                   // débloque le son pendant le clic
+  const w=setTimeout(still,2500);
+  vid.addEventListener('playing',()=>{if(gate.classList.contains('still')||gate.classList.contains('playing'))return;clearTimeout(w);gate.classList.add('playing');try{SFX.creak()}catch(e){}setTimeout(finish,9000)});
+  vid.addEventListener('timeupdate',()=>{if(vid.duration&&vid.currentTime>vid.duration-.75)gate.classList.add('dark')});
+  vid.addEventListener('ended',()=>{gate.classList.add('dark');setTimeout(finish,150)});
+  vid.play().catch(()=>{clearTimeout(w);still()})}
+const ab=document.getElementById('animBtn');if(window.RSX_OS){ab.hidden=false;ab.textContent=RM?'Tes animations sont réduites. Les activer ici':'Couper les animations';ab.addEventListener('click',()=>{try{localStorage.setItem('rsx_anim',RM?'1':'0')}catch(e){}location.reload()})}
+const onK=e=>{if(e.target===ab)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();enter()}};
 document.addEventListener('keydown',onK);document.getElementById('gateBtn').addEventListener('click',enter);cam.addEventListener('click',enter);
 document.getElementById('gateBtn').focus({preventScroll:true});
 if(!RM)gate.addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;par.style.setProperty('--px',(-x*16)+'px');par.style.setProperty('--py',(-y*10)+'px')});
@@ -688,7 +670,7 @@ renderTracks();
 <script>
 // ===== ambiance : lanterne, réaction au son, typo vivante =====
 (()=>{
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,fine=matchMedia('(pointer:fine)').matches;
+const RM=window.RSX_RM,fine=matchMedia('(pointer:fine)').matches;
 const root=document.documentElement,audio=document.getElementById('audio'),L=document.getElementById('lantern'),hero=document.querySelector('.hero');
 // vibration (Android ; iPhone ne la gère pas)
 window.RSXbuzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -825,7 +807,7 @@ cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointerca
 cv.addEventListener('dblclick',()=>{outT=outT?0:1});
 let lastTap=0;cv.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){const n=performance.now();if(n-lastTap<300)outT=outT?0:1;lastTap=n}});
 window.addEventListener('rsx-audio',e=>{spinV=e.detail?.06:.003;if(e.detail)outT=1});
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=window.RSX_RM;
 function size(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;const sm=w<700;cam.position.z=sm?58:(h<760?44:38);cam.updateProjectionMatrix();g.position.x=sm?-3.2:-3.4;g.position.y=sm?4:2.4}
 new ResizeObserver(size).observe(cv);size();
 let t0=performance.now();out=0;
