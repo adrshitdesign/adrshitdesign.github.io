@@ -130,17 +130,25 @@ body.in #cd{animation:fade 2s both}
 .segs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .segs i{height:3px;background:#1d1413;transition:background .6s,box-shadow .6s}
 .segs i.on{background:var(--red);box-shadow:0 0 12px rgba(227,18,31,.7)}
-.tracks{border-top:1px solid var(--line);margin-top:26px}
-.tr{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:18px;align-items:center;padding:22px 10px;border-bottom:1px solid var(--line)}
-.tr::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(227,18,31,.16),transparent 65%);opacity:0;transition:opacity .35s;pointer-events:none}
-.tr:hover::before,.tr.playing::before{opacity:1}
-.tr.playing{box-shadow:inset 2px 0 0 var(--red)}
-.tr .no{font-family:var(--goth);font-size:32px;line-height:1;color:var(--red);text-align:center;text-shadow:0 0 16px rgba(227,18,31,.55)}
-.tr .tt{font-family:var(--goth);font-size:clamp(28px,4vw,46px);line-height:1}
-.tr .pd{font:600 10.5px/1.4 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin-top:8px}
-.tr .du{color:var(--mute);font:600 12px var(--sans);letter-spacing:.1em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tr.locked .tt{filter:blur(7px);opacity:.42;user-select:none;transition:filter .5s,opacity .5s}
-.tr.locked:hover .tt{filter:blur(4px);opacity:.6}
+/* le cimetière : 4 tombes dans une seule image, découpée en 4 colonnes ; "ouvertes.jpg" se fond par-dessus */
+#titres>.band{position:relative;overflow-x:clip;padding-bottom:0}#titres>.band+.tombs+.band{padding-top:0;padding-bottom:clamp(56px,8vw,110px)}
+.tombs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);max-width:2100px;margin:clamp(-30px,-1.5vw,0px) auto 0}
+.tb{position:relative;min-width:0;scroll-snap-align:center}
+.tb .pic{position:relative;display:block;width:100%;height:auto;aspect-ratio:640/1333;min-height:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tb .pic i{position:absolute;inset:0;background:url(assets/tombes/scellees.jpg) calc(var(--i)*100%/3) 0/400% 100%;transition:filter .5s}
+.tb .pic .lit{opacity:0;background-image:none;-webkit-mask-image:radial-gradient(ellipse 51% 47% at 50% 57%,#000 58%,rgba(0,0,0,.55) 78%,transparent);mask-image:radial-gradient(ellipse 51% 47% at 50% 57%,#000 58%,rgba(0,0,0,.55) 78%,transparent);transition:opacity 1.5s .15s,filter .5s}
+.tb.open .lit{z-index:31;opacity:1;background-image:url(assets/tombes/ouvertes.jpg)}
+.tb .pic i:first-child{right:-1px}
+.tb:hover .pic i{filter:brightness(1.28)}
+.tb.playing .lit{filter:brightness(calc(1.1 + var(--bass)*.75))}
+.tb .inf{position:relative;z-index:31;margin-top:-17%;padding:0 10px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.tb .pd{font:600 10.5px/1.5 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#a8928e;min-height:3em;text-wrap:balance}
+.tb .pd b{color:var(--ink);font-weight:600}
+.tb .actions{min-height:48px}
+.tb.brise .pic{animation:tbs .6s .1s}
+.tb.brise .lit{animation:tbf 2.6s both}
+@keyframes tbs{0%,100%{transform:none}15%{transform:translate(-5px,3px)}35%{transform:translate(5px,-3px)}55%{transform:translate(-3px,-2px)}75%{transform:translate(3px,2px)}}
+@keyframes tbf{0%{opacity:0;filter:brightness(1)}35%{opacity:1;filter:brightness(2.6)}100%{opacity:1;filter:brightness(1)}}
 .lockbtn{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;border-color:rgba(227,18,31,.6);color:#f3d9d9}
 .lockbtn:hover{background:var(--red);color:#fff}
 .lockbtn svg{width:16px;height:16px}
@@ -148,7 +156,7 @@ body.in #cd{animation:fade 2s both}
 .playbtn svg{width:16px;height:16px;fill:currentColor}
 .actions{display:flex;gap:12px;align-items:center}
 .dl{font:600 10px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);text-decoration:none;white-space:nowrap}.dl:hover{color:var(--ink)}
-@media(max-width:620px){.tr{grid-template-columns:38px minmax(0,1fr) auto;gap:12px;padding:18px 4px}.tr .no{font-size:24px}.tr .du,.dl{display:none}.lockbtn span{display:none}.lockbtn{padding:0 14px}}
+@media(max-width:820px){.tombs{grid-template-columns:repeat(4,76vw);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:12vw}.tombs::-webkit-scrollbar{display:none}}
 .allclear{display:none;margin-top:28px;padding:22px 24px;border:1px solid var(--red);color:#f1d4d6;background:linear-gradient(90deg,#1c0205,#070303);box-shadow:0 0 50px rgba(227,18,31,.18)}
 .allclear.on{display:block;animation:rise 1s both}
 .sep{height:1px;max-width:1180px;margin:0 auto;background:linear-gradient(90deg,transparent,#2a1a19 20%,#2a1a19 80%,transparent)}
@@ -279,14 +287,10 @@ body.in #lantern{opacity:1}
 .bigword{-webkit-text-stroke:1px rgba(var(--acc),calc(.16 + var(--bass)*.55));transform:translate(-50%,-50%) scale(calc(1 + var(--bass)*.035))}
 .hero-bottom h1{text-shadow:0 0 calc(28px + var(--bass)*40px) rgba(var(--acc),calc(.55 + var(--bass)*.4)),0 0 2px rgba(255,255,255,.3)}
 .fog{opacity:calc(.9 + var(--lvl)*.6)}
-.tr.playing::before{background:linear-gradient(90deg,rgba(var(--acc),calc(.14 + var(--bass)*.3)),transparent 65%)}
-.tr.playing{box-shadow:inset 2px 0 0 rgb(var(--acc))}
-.tr.playing .no{color:rgb(var(--acc));text-shadow:0 0 calc(16px + var(--bass)*30px) rgba(var(--acc),.8)}
 #spec{position:absolute;left:0;right:0;bottom:100%;width:100%;height:34px;pointer-events:none;display:block}
 
 /* ===== typo vivante ===== */
-.band h2:hover,.tr:hover .tt,.hero-bottom h1:hover,.allclear .goth:hover{filter:url(#wv)}
-.tr.locked:hover .tt{filter:url(#wv) blur(4px)}
+.band h2:hover,.hero-bottom h1:hover,.allclear .goth:hover{filter:url(#wv)}
 .band h2.gl{animation:rgbs .7s steps(6) both}
 @keyframes rgbs{0%{text-shadow:-4px 0 rgba(var(--acc),.95),4px 0 rgba(255,255,255,.55);transform:translateX(3px)}
  30%{text-shadow:5px 0 rgba(var(--acc),.95),-3px 0 rgba(255,255,255,.5);transform:translateX(-4px) skewX(-6deg)}
@@ -344,16 +348,19 @@ body.in #lantern{opacity:1}
 </header>
 
 <main>
-  <section class="band" id="titres">
-    <div class="ghost lg" aria-hidden="true" style="right:2%;top:7%;font-size:96px">Ego sum resurrectio</div><div class="ghost sm" aria-hidden="true" style="left:var(--gut);bottom:18px">✠ Celui qui brise les quatre sceaux entend tout ✠</div>
+  <section id="titres"><div class="band">
+    <div class="ghost lg" aria-hidden="true" style="right:2%;top:7%;font-size:96px">Ego sum resurrectio</div>
     <div class="eyebrow lbl">Registre · 4 sceaux</div>
     <h2 class="goth">Les titres</h2>
-    <p class="sub">Chaque son est scellé. Réussis l'épreuve qui le garde pour le débloquer, puis écoute-le ici.</p>
+    <p class="sub">Quatre sons enterrés, quatre tombes scellées. Réussis l'épreuve qui garde une tombe pour l'ouvrir et écouter ce qu'il y a dedans.</p>
     <div class="meta"><span>Écrit et interprété par <strong>vi2K</strong></span><span>Ingé son et mastering <strong>PUNCH</strong></span><span><strong id="unlockCount">0/4</strong> débloqués</span></div>
     <div class="segs" id="segs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="tracks" id="tracks"></div>
+    </div>
+    <div class="tombs" id="tracks"></div>
+    <div class="band">
+    <div class="ghost sm" aria-hidden="true" style="left:var(--gut);bottom:18px">✠ Celui qui brise les quatre sceaux entend tout ✠</div>
     <div class="allclear" id="allclear"><span class="goth" style="font-size:30px;color:var(--red2)">Resurrexit.</span> Tous les sceaux sont brisés. Le projet est à toi, écoute-le en entier.</div>
-  </section>
+  </div></section>
 
   <div class="sep" aria-hidden="true"></div>
 
@@ -415,13 +422,12 @@ window.LINKS={"Spotify":"","Apple Music":"","Deezer":"","YouTube":"","Instagram"
 window.SFX=(()=>{let A;const ac=()=>{try{if(!A)A=new(window.AudioContext||window.webkitAudioContext)();if(A.state==='suspended')A.resume()}catch(e){}return A};
  function tone(f,d,type,vol,f2,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
  function noise(d,vol,fc,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;n.buffer=b;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||1200;const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t)}
+ // grille et dalle : fichiers générés par portail3d/son_*.py, décodés d'avance
+ const buf={};['grille','dalle'].forEach(n=>fetch('assets/sons/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new OfflineAudioContext(2,1,44100).decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>{}));
+ function file(n,vol){const a=ac();if(!a||!buf[n])return;const s=a.createBufferSource(),g=a.createGain();s.buffer=buf[n];g.gain.value=vol;s.connect(g);g.connect(a.destination);s.start()}
  return{
-  creak(){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
-   o.type='sawtooth';o.frequency.setValueAtTime(52,t);o.frequency.linearRampToValueAtTime(96,t+1.1);o.frequency.linearRampToValueAtTime(58,t+1.6);
-   bp.type='bandpass';bp.frequency.value=950;bp.Q.value=5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.15);g.gain.setValueAtTime(.3,t+1.25);g.gain.linearRampToValueAtTime(0,t+1.7);
-   l.type='square';l.frequency.setValueAtTime(16,t);l.frequency.linearRampToValueAtTime(34,t+1.5);lg.gain.value=.26;l.connect(lg);lg.connect(g.gain);
-   o.connect(bp);bp.connect(g);g.connect(a.destination);o.start(t);l.start(t);o.stop(t+1.8);l.stop(t+1.8);
-   tone(68,1.8,'sine',.55,26,1.25);noise(1.4,.18,500,1.2)},
+  creak(){file('grille',.95)},
+  dalle(){file('dalle',.9)},
   shock(){noise(.35,.5,2600);tone(70,.5,'sine',.7,28)},
   ok(){tone(523,.9,'triangle',.12);tone(784,1.1,'triangle',.08,null,.09);tone(1046,1.3,'sine',.05,null,.18)},
   fail(){tone(110,.4,'sawtooth',.16,52);noise(.2,.12,700)},
@@ -460,7 +466,7 @@ const TRACKS=[
  {no:'03',title:'Alpacino',prod:'prod. Xhaji',src:'assets/audio/03_alpacino.mp3',game:'cups'},
  {no:'04',title:'Gaunter de Meuré',prod:'prod. dasthekid',src:'assets/audio/04_gaunter_de_meure.mp3',game:'riddle'}];
 const ROMAN=['I','II','III','IV'];
-const CREDITS=[['Artiste','vi2K'],['Écrit et interprété par','vi2K'],['Ingénieur son et mastering','PUNCH'],['I · Carlos Ghosn','SKIDDD! x ARYAA'],['II · Resurrexit','GX'],['III · Alpacino','Xhaji'],['IV · Gaunter de Meuré','dasthekid'],['Durée','11 min 32 s']];
+const CREDITS=[['Artiste','vi2K'],['Écrit et interprété par','vi2K'],['Ingénieur son et mastering','PUNCH'],[0,'SKIDDD! x ARYAA'],[1,'GX'],[2,'Xhaji'],[3,'dasthekid'],['Durée','11 min 32 s']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let unlocked=[false,false,false,false];
 try{const s=JSON.parse(localStorage.getItem('rsx_sceaux'));if(Array.isArray(s)&&s.length===4)unlocked=s}catch(e){}
@@ -472,18 +478,24 @@ const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 const durs=[0,0,0,0];
 function gameName(g){return{escape:'épreuve : l’évasion',pulse:'épreuve : le défibrillateur',cups:'épreuve : la mallette',riddle:'épreuve : l’énigme'}[g]}
+let fresh=-1;                                  // tombe gagnée, qui s'ouvrira à la fermeture de l'épreuve
+const shown=i=>unlocked[i]&&i!==fresh;
+const TB=document.getElementById('tracks');
+TB.innerHTML=TRACKS.map((t,i)=>`<div class="tb" style="--i:${i}"><button class="pic" tabindex="-1" aria-hidden="true" data-tomb="${i}"><i></i><i class="lit"></i></button><div class="inf"><div class="pd"></div><div class="actions"></div></div></div>`).join('');
 function renderTracks(){
-  document.getElementById('tracks').innerHTML=TRACKS.map((t,i)=>{
-    const u=unlocked[i],pl=cur===i&&!audio.paused;
-    return `<div class="tr${u?'':' locked'}${cur===i?' playing':''}"><div class="no" aria-hidden="true">${ROMAN[i]}</div><div><div class="tt"${u?'':' aria-hidden="true"'}>${esc(t.title)}</div>${u?'':`<span class="sr">Titre ${t.no}, scellé</span>`}<div class="pd">${u?esc(t.prod):'Scellé · '+gameName(t.game)}</div></div><div class="du">${u&&durs[i]?fmt(durs[i]):''}</div><div class="actions">${u?`<a class="dl" href="${t.src}" download>Télécharger</a><button class="playbtn${pl?' red':''}" data-play="${i}" aria-label="${pl?'Pause':'Écouter'} ${esc(t.title)}"><svg viewBox="0 0 24 24">${pl?ICON_PAUSE:ICON_PLAY}</svg></button>`:`<button class="lockbtn" data-game="${i}">${LOCK}<span>Briser le sceau</span></button>`}</div></div>`}).join('');
+  [...TB.children].forEach((el,i)=>{const t=TRACKS[i],u=shown(i),pl=cur===i&&!audio.paused;
+    el.classList.toggle('open',u);el.classList.toggle('playing',pl);
+    const pd=u?`<span class="sr">${esc(t.title)}, </span><b>${esc(t.prod)}</b>${durs[i]?'<br>'+fmt(durs[i]):''}`:`<b>Tombe ${ROMAN[i]} · scellée</b><br>${gameName(t.game)}`;
+    const ac=u?`<button class="playbtn${pl?' red':''}" data-play="${i}" aria-label="${pl?'Pause':'Écouter'} ${esc(t.title)}"><svg viewBox="0 0 24 24">${pl?ICON_PAUSE:ICON_PLAY}</svg></button><a class="dl" href="${t.src}" download>Télécharger</a>`:`<button class="lockbtn" data-game="${i}" aria-label="Briser le sceau ${ROMAN[i]}">${LOCK}<span>Briser le sceau</span></button>`;
+    const P=el.querySelector('.pd'),A=el.querySelector('.actions');if(P._h!==pd)P.innerHTML=P._h=pd;if(A._h!==ac){const f=A.contains(document.activeElement);A.innerHTML=A._h=ac;if(f)A.querySelector('button').focus({preventScroll:true})}});
+  document.getElementById('creditList').innerHTML=CREDITS.map(([a,b])=>`<dt>${typeof a==='number'?ROMAN[a]+' · '+(shown(a)?esc(TRACKS[a].title):'Titre scellé'):esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
   const n=unlocked.filter(Boolean).length;
   document.getElementById('unlockCount').textContent=n+'/4';
   document.querySelectorAll('#segs i').forEach((el,k)=>el.classList.toggle('on',k<n));
   document.getElementById('allclear').classList.toggle('on',n===4);
 }
-document.getElementById('tracks').addEventListener('click',e=>{const p=e.target.closest('[data-play]'),g=e.target.closest('[data-game]');if(p)play(+p.dataset.play,true);if(g)openGame(+g.dataset.game)});
+document.getElementById('tracks').addEventListener('click',e=>{const p=e.target.closest('[data-play]'),g=e.target.closest('[data-game]'),q=e.target.closest('[data-tomb]');if(q){const k=+q.dataset.tomb;shown(k)?play(k,true):openGame(k)}if(p)play(+p.dataset.play,true);if(g)openGame(+g.dataset.game)});
 document.getElementById('links').innerHTML=Object.entries(window.LINKS).map(([k,v])=>v?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(k)}<span aria-hidden="true">↗</span></a>`:`<span>${esc(k)}<em>bientôt</em></span>`).join('');
-document.getElementById('creditList').innerHTML=CREDITS.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
 // lecteur
 function play(i,toggle){if(!unlocked[i])return openGame(i);if(toggle&&cur===i){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
   const go=()=>{cur=i;audio.src=TRACKS[i].src;audio.play().catch(()=>{});document.getElementById('plName').textContent=ROMAN[i]+' — '+TRACKS[i].title;renderTracks();window.dispatchEvent(new CustomEvent('rsx-track',{detail:i}))};
@@ -507,13 +519,14 @@ const INFO={escape:['L’évasion','Planqué dans un flight case, passe la douan
  cups:['La mallette','Suis la mallette pleine de billets pendant que les caisses se mélangent, puis clique sur la bonne. Gagne 2 manches.'],
  riddle:['L’énigme','L’homme de verre a gravé son énigme dans la pierre. Un mot suffit pour passer.']};
 function openGame(i){gi=i;const t=TRACKS[i],g=INFO[t.game];document.getElementById('gNo').textContent='Sceau '+ROMAN[i]+' · '+t.no;document.getElementById('gTitle').textContent=g[0];document.getElementById('gRules').textContent=g[1];MSG.textContent='';BT.innerHTML='';M.classList.add('on');({escape:gEscape,pulse:gPulse,cups:gCups,riddle:gRiddle})[t.game]();document.getElementById('gClose').focus()}
-function closeGame(){stopGame();stopGame=()=>{};M.classList.remove('on');ST.innerHTML=''}
+function closeGame(){stopGame();stopGame=()=>{};M.classList.remove('on');ST.innerHTML='';
+  if(fresh>=0){const k=fresh,el=TB.children[k];fresh=-1;if(TB.scrollWidth>TB.clientWidth)TB.scrollLeft=el.offsetLeft-(TB.clientWidth-el.offsetWidth)/2;renderTracks();el.classList.add('brise');SFX.dalle();setTimeout(()=>el.classList.remove('brise'),2700)}}
 document.getElementById('gClose').addEventListener('click',closeGame);
 M.addEventListener('click',e=>{if(e.target===M)closeGame()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&M.classList.contains('on'))closeGame()});
-function win(){stopGame();stopGame=()=>{};unlocked[gi]=true;saveU();renderTracks();const t=TRACKS[gi];SFX.ok();window.RSXbuzz&&RSXbuzz([40,60,140]);window.RSXglitch&&RSXglitch();
+function win(){stopGame();stopGame=()=>{};fresh=gi;unlocked[gi]=true;saveU();new Image().src='assets/tombes/ouvertes.jpg';renderTracks();const t=TRACKS[gi];SFX.ok();window.RSXbuzz&&RSXbuzz([40,60,140]);window.RSXglitch&&RSXglitch();
   ST.innerHTML=`<div class="stage"><div class="win"><div class="seal">✠</div><div class="goth wt">${esc(t.title)}</div><div class="lbl">Le sceau ${ROMAN[gi]} est brisé</div><p>${esc(t.prod)}</p></div></div>`;
-  MSG.textContent='';BT.innerHTML='';const b=document.createElement('button');b.className='red';b.textContent='Écouter maintenant';b.onclick=()=>{const k=gi;closeGame();play(k)};BT.appendChild(b);b.focus()}
+  MSG.textContent='';BT.innerHTML='';const b=document.createElement('button');b.className='red';b.textContent='Ouvrir la tombe';b.onclick=()=>{const k=gi;closeGame();setTimeout(()=>play(k),1900)};BT.appendChild(b);b.focus()}
 function btn(label,fn,red){const b=document.createElement('button');b.textContent=label;if(red)b.className='red';b.onclick=fn;BT.appendChild(b);return b}
 function mkCanvas(w,h){ST.innerHTML='<div class="stage"><canvas></canvas></div>';const cv=ST.querySelector('canvas'),d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=h*d;cv.style.aspectRatio=w+'/'+h;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[cv,c]}
 function glowDot(c,x,y,r,a){c.save();c.globalAlpha=Math.max(0,Math.min(1,a));const g=c.createRadialGradient(x,y,0,x,y,r*6);g.addColorStop(0,'rgba(255,30,45,.9)');g.addColorStop(1,'rgba(255,30,45,0)');c.fillStyle=g;c.fillRect(x-r*6,y-r*6,r*12,r*12);c.fillStyle='#ffd9db';c.beginPath();c.arc(x,y,r*.6,0,7);c.fill();c.restore()}
