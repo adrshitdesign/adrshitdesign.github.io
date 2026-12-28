@@ -422,7 +422,7 @@ window.LINKS={"Spotify":"","Apple Music":"","Deezer":"","YouTube":"","Instagram"
 window.SFX=(()=>{let A;const ac=()=>{try{if(!A)A=new(window.AudioContext||window.webkitAudioContext)();if(A.state==='suspended')A.resume()}catch(e){}return A};
  function tone(f,d,type,vol,f2,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
  function noise(d,vol,fc,delay){const a=ac();if(!a)return;const t=a.currentTime+(delay||0),n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;n.buffer=b;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=fc||1200;const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(a.destination);n.start(t)}
- // grille et dalle : fichiers générés par portail3d/son_*.py, décodés d'avance
+ // grille (vrais enregistrements CC0) et dalle : fichiers montés par portail3d/son_*.py, décodés d'avance
  const buf={};['grille','dalle'].forEach(n=>fetch('assets/sons/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new OfflineAudioContext(2,1,44100).decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>{}));
  function file(n,vol){const a=ac();if(!a||!buf[n])return;const s=a.createBufferSource(),g=a.createGain();s.buffer=buf[n];g.gain.value=vol;s.connect(g);g.connect(a.destination);s.start()}
  return{
