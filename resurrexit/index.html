@@ -12,7 +12,7 @@
 <meta property="og:description" content="Passe la grille, brise les sceaux, débloque les quatre titres.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#030202">
-<link rel="icon" href="assets/cover_resurrexit.jpg">
+<link rel="icon" href="assets/cover_scellee.jpg">
 <link rel="preload" href="assets/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 // Animations réduites dans le système : on les coupe, sauf si le visiteur les active sur l'écran d'entrée.
@@ -86,7 +86,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 @media(max-width:520px){.g-logo{display:none}}
 @media(max-height:460px){.g-pre,.g-hint{display:none}}
 /* monogramme 2K, découpé dans la cover */
-.mono{display:block;width:var(--mw,44px);aspect-ratio:117/123;background:url(assets/cover_resurrexit.jpg) no-repeat;background-size:calc(var(--mw,44px)*1024/117) auto;background-position:calc(var(--mw,44px)*-68/117) calc(var(--mw,44px)*-632/117);mix-blend-mode:screen;filter:contrast(1.35) brightness(1.15)}
+.mono{display:block;width:var(--mw,44px);aspect-ratio:117/123;background:url(assets/cover_scellee.jpg) no-repeat;background-size:calc(var(--mw,44px)*1024/117) auto;background-position:calc(var(--mw,44px)*-68/117) calc(var(--mw,44px)*-632/117);mix-blend-mode:screen;filter:contrast(1.35) brightness(1.15)}
 
 /* ===== hero ===== */
 .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:radial-gradient(46% 42% at 50% 56%,#33030a 0%,#120103 48%,var(--bg) 78%)}
@@ -390,7 +390,7 @@ body.in #lantern{opacity:1}
 
 <div class="player" id="player" aria-label="Lecteur">
   <canvas id="spec" aria-hidden="true"></canvas>
-  <img src="assets/cover_resurrexit.jpg" alt="">
+  <img src="assets/cover_scellee.jpg" alt="">
   <div class="pl-mid">
     <div class="pl-title"><b id="plName">Brise un sceau pour écouter</b><span id="plTime">0:00 / 0:00</span></div>
     <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position dans le titre">
@@ -489,6 +489,7 @@ function renderTracks(){
     const ac=u?`<button class="playbtn${pl?' red':''}" data-play="${i}" aria-label="${pl?'Pause':'Écouter'} ${esc(t.title)}"><svg viewBox="0 0 24 24">${pl?ICON_PAUSE:ICON_PLAY}</svg></button><a class="dl" href="${t.src}" download>Télécharger</a>`:`<button class="lockbtn" data-game="${i}" aria-label="Briser le sceau ${ROMAN[i]}">${LOCK}<span>Briser le sceau</span></button>`;
     const P=el.querySelector('.pd'),A=el.querySelector('.actions');if(P._h!==pd)P.innerHTML=P._h=pd;if(A._h!==ac){const f=A.contains(document.activeElement);A.innerHTML=A._h=ac;if(f)A.querySelector('button').focus({preventScroll:true})}});
   document.getElementById('creditList').innerHTML=CREDITS.map(([a,b])=>`<dt>${typeof a==='number'?ROMAN[a]+' · '+(shown(a)?esc(TRACKS[a].title):'Titre scellé'):esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  const vus=TRACKS.map((_,i)=>shown(i));if(''+vus!==''+window.RSXvus){window.RSXvus=vus;window.dispatchEvent(new Event('rsx-titres'))}
   const n=unlocked.filter(Boolean).length;
   document.getElementById('unlockCount').textContent=n+'/4';
   document.querySelectorAll('#segs i').forEach((el,k)=>el.classList.toggle('on',k<n));
@@ -769,7 +770,16 @@ const rim=new THREE.PointLight(0xff1728,300,60);rim.position.set(12,-4,-6);scene
 const rim2=new THREE.PointLight(0xff1728,150,50);rim2.position.set(-14,6,4);scene.add(rim2);
 const under=new THREE.PointLight(0xff1728,180,40);under.position.set(0,-12,8);scene.add(under);
 const tl=new THREE.TextureLoader();
-const cover=tl.load('assets/cover_resurrexit.jpg');cover.colorSpace=THREE.SRGBColorSpace;cover.anisotropy=8;
+// cover du livret : les titres restent "Scellé" et se révèlent un par un avec les tombes
+const cc=document.createElement('canvas');cc.width=cc.height=1024;const cx=cc.getContext('2d');
+const cover=new THREE.CanvasTexture(cc);cover.colorSpace=THREE.SRGBColorSpace;cover.anisotropy=8;
+const LIGNES=[[632,663,687],[663,695,653],[695,728,637],[728,760,723]],covS=new Image(),covT=new Image();
+function drawCover(){const vus=window.RSXvus||[];cx.fillStyle='#000';cx.fillRect(0,0,1024,1024);
+  if(covS.naturalWidth)cx.drawImage(covS,0,0,1024,1024);
+  if(vus.some(Boolean)){if(!covT.src)covT.src='assets/cover_resurrexit.jpg';
+    if(covT.naturalWidth)LIGNES.forEach(([a,b,x],i)=>{if(vus[i])cx.drawImage(covT,536,a,x-536,b-a,536,a,x-536,b-a)})}
+  cover.needsUpdate=true}
+covS.onload=covT.onload=drawCover;covS.src='assets/cover_scellee.jpg';drawCover();window.addEventListener('rsx-titres',drawCover);
 const W=14.2,H=12.5,D=1.0;
 const g=new THREE.Group();scene.add(g);
 // coque transparente : une seule boîte, faces avant uniquement, dessinée après les opaques (plus de scintillement sur la tranche)
@@ -792,7 +802,7 @@ drawSpine();
 const ins=new THREE.Mesh(new THREE.PlaneGeometry(12.1,12.1),new THREE.MeshBasicMaterial({map:cover,toneMapped:false}));ins.position.set(.35,0,D/2-.09);
 // dos : le dessin de la cover, sans tracklist
 const bc=document.createElement('canvas');bc.width=1024;bc.height=900;const bx=bc.getContext('2d');
-const bimg=new Image();bimg.onload=drawBack;bimg.src='assets/cover_resurrexit.jpg';
+const bimg=new Image();bimg.onload=drawBack;bimg.src='assets/cover_scellee.jpg';
 function drawBack(){bx.fillStyle='#000';bx.fillRect(0,0,1024,900);if(bimg.naturalWidth){const n=bimg.naturalWidth/1024;
   bx.drawImage(bimg,90*n,140*n,844*n,500*n,40,110,944,559);
   bx.globalCompositeOperation='screen';bx.drawImage(bimg,68*n,632*n,117*n,123*n,472,735,80,84);bx.globalCompositeOperation='source-over'}
@@ -803,7 +813,7 @@ document.fonts&&document.fonts.load('64px UnifrakturMaguntia').then(drawSpine).c
 g.add(tray,spine,ins,back,shell,edges);
 const dc=document.createElement('canvas');dc.width=dc.height=1024;const dx=dc.getContext('2d');
 const dt=new THREE.CanvasTexture(dc);dt.colorSpace=THREE.SRGBColorSpace;
-const img=new Image();img.onload=drawDisc;img.src='assets/cover_resurrexit.jpg';
+const img=new Image();img.onload=drawDisc;img.src='assets/cover_scellee.jpg';
 function drawDisc(){dx.clearRect(0,0,1024,1024);dx.save();dx.beginPath();dx.arc(512,512,510,0,Math.PI*2);dx.moveTo(586,512);dx.arc(512,512,74,0,Math.PI*2,true);dx.clip('evenodd');dx.fillStyle='#0a0a0a';dx.fillRect(0,0,1024,1024);if(img.complete&&img.naturalWidth)dx.drawImage(img,img.naturalWidth*.12,img.naturalHeight*.08,img.naturalWidth*.76,img.naturalHeight*.46,-60,0,1144,1024);dx.fillStyle='#050505d9';dx.beginPath();dx.arc(512,512,170,0,Math.PI*2);dx.fill();dx.strokeStyle='#ff1728';dx.lineWidth=3;dx.beginPath();dx.arc(512,512,168,0,Math.PI*2);dx.stroke();dx.fillStyle='#ff1728';dx.font='54px UnifrakturMaguntia';dx.textAlign='center';dx.fillText('vi2K',512,470);dx.fillStyle='#bdbdbd';dx.font='600 22px Inter';dx.fillText('RESURREXIT',512,600);dx.restore();dt.needsUpdate=true}
 document.fonts&&document.fonts.load('54px UnifrakturMaguntia').then(drawDisc).catch(()=>{});
 const discTop=new THREE.MeshBasicMaterial({map:dt,transparent:true,alphaTest:.5,toneMapped:false});
